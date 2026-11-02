@@ -8,51 +8,56 @@
 #include <sys/stat.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
-#include <arpa/inet.h>
 #include <netdb.h>
-#include <string.h>
 #include <stdio.h>
 #include <sys/time.h>
 #include <signal.h>
 #include <ctype.h>
+#include <errno.h>
 #define DEFAULT_DSPORT "59000"
 #define DEFAULT_DSIP "tejo.tecnico.ulisboa.pt"
-#define MAX_RESOURCES 50
-
-typedef struct resource{
-    char name[25];
-    long fsize;
-    char label[21];
-} Resource;
+#define MAX_UDP_TRIES 2
+#define MAX_FSIZE 10000000
+#define MAX_LIST_FILES 50
+#define SOCKET_TIMEOUT 5
 
 typedef struct user {
     char uid[7];
     char password[9];
     int is_logged_in;
-    Resource resources[MAX_RESOURCES];
-    int num_resources;
 } User;
 
-extern int fd, errcode;
-extern ssize_t n;
-extern socklen_t addrlen;
-extern struct addrinfo hints, *res;
-extern struct sockaddr_in addr;
-extern char line[256];
-extern char buffer[2048];
+extern int fd_udp, fd_tcp;
+extern struct addrinfo *res_udp;
+extern char *DSIP, *DSport;
+extern char buffer_udp[2048];
+extern char buffer_tcp[65536];
 extern char message[256];
-extern char extra[16];
 extern User user;
 
-int send_message(const char *message);
+void setup_udp_socket();
+int send_message_udp();
+ssize_t receive_message_udp();
 int login(const char *line, const char *peerport);
-int valida_filename(const char *filename);
-int valida_label(const char *label);
-int logout();
-int unregister(); 
-int exit_program();
+int logout(const char *line);
+int unregister(const char *line);
 int publish(const char *line);
-int remove_resource(const char *line);
-int list_resources();
+int remove_file(const char *line);
+int list(const char *line);
+
+int setup_tcp_socket(const char *ip, const char *port);
+int send_message_tcp();
+ssize_t receive_message_tcp();
+int versions(const char *line);
+
+int valid_uid(const char *uid);
+int valid_password(const char *password);
+int valid_port(const char *port);
+int valid_filename(const char *filename);
+int valid_label(const char *label);
+int valid_fsize(const char *fsize);
+int valid_availability(const char *availability);
+int exit_program();
+void sigint_handler(int sig);
 
 #endif
