@@ -121,7 +121,7 @@ int versions(const char *line) {
                     printf("Invalid reply from DS.\n");
                     return 0;
                 }
-                printf("%d: User %s | %s bytes | label: %s | published: %s | %s\n", counter + 1, uid, fsize, label,
+                printf("%d: User %s , %s bytes , label: %s , published: %s , %s\n", counter + 1, uid, fsize, label,
                        publication_time, strcmp(availability, "AVL") == 0 ? "available" : "not available");
                 ptr += bytes_read;
                 counter++;

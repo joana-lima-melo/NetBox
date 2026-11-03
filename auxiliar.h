@@ -20,6 +20,7 @@
 #define MAX_FSIZE 10000000
 #define MAX_LIST_FILES 50
 #define SOCKET_TIMEOUT 5
+#define UDP_BUFFER_SIZE 65536
 
 typedef struct user {
     char uid[7];
@@ -30,7 +31,7 @@ typedef struct user {
 extern int fd_udp, fd_tcp;
 extern struct addrinfo *res_udp;
 extern char *DSIP, *DSport;
-extern char buffer_udp[2048];
+extern char buffer_udp[UDP_BUFFER_SIZE];
 extern char buffer_tcp[65536];
 extern char message[256];
 extern User user;

@@ -4,7 +4,7 @@ int fd_udp, fd_tcp;
 struct addrinfo *res_udp;
 char *DSIP = DEFAULT_DSIP;
 char *DSport = DEFAULT_DSPORT;
-char buffer_udp[2048];
+char buffer_udp[UDP_BUFFER_SIZE];
 char buffer_tcp[65536];
 char message[256];
 User user = {0};
