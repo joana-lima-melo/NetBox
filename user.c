@@ -8,6 +8,9 @@ char buffer_udp[UDP_BUFFER_SIZE];
 char buffer_tcp[65536];
 char message[256];
 User user = {0};
+Version version_list[MAX_VERSIONS];
+int version_count = 0;
+WhereInfo whereInfo = {0};
 
 char *parse_args(int argc, char *argv[]) {
     char *peerport = NULL;
@@ -102,6 +105,12 @@ int main(int argc, char *argv[]) {
         }
         else if (strcmp(command, "versions") == 0){
             versions(line);
+        }
+        else if (strcmp(command, "where") == 0){
+            where(line);
+        }
+        else if (strcmp(command, "get") == 0){
+            get(line);
         }
         else {
             printf("Unknown command.\n");

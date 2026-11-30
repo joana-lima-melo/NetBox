@@ -233,14 +233,16 @@ int unregister(const char *line){
 int publish(const char *line) {
     char reply_cmd[16], status[16];
     char extra[16];
+    char filename[25];
+    long fsize;
+    char label[21];
+
+
     if (user.is_logged_in !=1 ) {
         printf("User not logged in.\n");
         return 0;
     }
 
-    char filename[25];
-    long fsize;
-    char label[21];
 
     if(sscanf(line, " publish %24s %20s %15s", filename, label, extra) != 2) {
         printf("Usage: publish filename label\n");
@@ -311,12 +313,12 @@ int publish(const char *line) {
 int remove_file(const char *line){
     char reply_cmd[16], status[16];
     char extra[16];
+    char filename[25];
+
     if (user.is_logged_in != 1 ){
         printf("User not logged in.\n");
         return 0;
     }
-
-    char filename[25];
 
     if (sscanf(line, " remove %24s %15s", filename, extra) != 1) {
         printf("Usage: remove filename\n");
@@ -427,6 +429,67 @@ int list(const char *line){
         } 
     
     }
+    printf("Invalid reply from DS.\n");
+    return 0;
+}
+
+int where(const char *line) {
+    char reply_cmd[16], status[16];
+    char extra[16];
+    char filename[25], uid[7];
+
+    if (sscanf(line, " where %24s %6s %15s", filename, uid, extra) != 2) {
+        printf("Usage: where filename uid\n");
+        return 0;
+    }
+
+    if (!valid_filename(filename)) {
+        printf("Invalid filename.\n");
+        return 0;
+    }
+
+    if (!valid_uid(uid)) {
+        printf("Invalid UID: must be exactly 6 digits\n");
+        return 0;
+    }
+
+    memset(&whereInfo, 0, sizeof(whereInfo)); //reset whereInfo
+    sprintf(message, "WHR %s %s\n", filename, uid);
+    if (!send_message_udp()) {
+        return 0;
+    }
+
+    ssize_t n = receive_message_udp();
+    if (n == -1) {
+        return 0;
+    }
+
+    buffer_udp[n] = '\0';
+    int bytes_read = 0;
+    if (sscanf(buffer_udp, "%15s %15s%n", reply_cmd, status, &bytes_read) == 2 && strcmp(reply_cmd, "RWH") == 0) {
+        if (strcmp(status, "OK") == 0) {
+            char ip[16], peerport[16];
+
+            if (sscanf(buffer_udp + bytes_read, "%15s %15s %15s", ip, peerport, extra) != 2 || !valid_port(peerport)) {
+                printf("Invalid reply from DS.\n");
+                return 0;
+            }
+            strcpy(whereInfo.ip, ip);
+            strcpy(whereInfo.port, peerport);
+
+            printf("User %s has %s at %s:%s\n", uid, filename, ip, peerport);
+            return 1;
+        }
+        else if (strcmp(status, "NOK") == 0 && sscanf(buffer_udp + bytes_read, "%15s", extra) != 1) {
+            printf("Publication or active session is unavailable.\n");
+            return 0;
+        }
+        else if (strcmp(status, "ERR") == 0 && sscanf(buffer_udp + bytes_read, "%15s", extra) != 1) {
+            printf("Syntax or parameter error.\n");
+            return 0;
+        }
+    }
+
     printf("Invalid reply from DS.\n");
     return 0;
 }
