@@ -1,5 +1,50 @@
 #include "auxiliar.h"
 
+int setup_tcp_socket_server(const char *peerport) {
+    struct addrinfo hints, *res_tcp;
+
+    fd_server = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd_server == -1) {
+        perror("Error creating TCP server socket");
+        return 0;
+    }
+
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_flags = AI_PASSIVE;
+
+    int errcode = getaddrinfo(NULL, peerport, &hints, &res_tcp);
+    if (errcode != 0) {
+        fprintf(stderr, "Error finding server: %s\n", gai_strerror(errcode));
+        close(fd_server);
+        fd_server = -1;
+        return 0;
+    }
+
+    int opt = 1;
+    setsockopt(fd_server, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
+
+    if (bind(fd_server, res_tcp->ai_addr, res_tcp->ai_addrlen) == -1) {
+        perror("Error binding TCP server socket");
+        freeaddrinfo(res_tcp);
+        close(fd_server);
+        fd_server = -1;
+        return 0;
+    }
+
+    freeaddrinfo(res_tcp);
+
+    if (listen(fd_server, SOMAXCONN) == -1) {
+        perror("Error listening on TCP server socket");
+        close(fd_server);
+        fd_server = -1;
+        return 0;
+    }
+
+    return 1;
+}
+
 int setup_tcp_socket(const char *ip, const char *port) {
     struct addrinfo hints, *res_tcp;
 
@@ -136,7 +181,7 @@ int versions(const char *line) {
                 strcpy(version_list[version_count].availability, availability);
                 version_count++;
                 ptr += bytes_read;
-            }
+            } 
 
             if (sscanf(ptr, "%15s", extra) == 1) {
                 printf("Invalid reply from DS.\n");
@@ -320,4 +365,115 @@ int get(const char *line) {
     printf("Invalid reply from peer.\n");
     close(fd_tcp);
     return 0;
+}
+
+static int write_all(int fd, const void *buf, size_t len) {
+    const char *ptr = (const char *)buf;
+    size_t sent = 0;
+
+    while (sent < len) {
+        ssize_t n = write(fd, ptr + sent, len - sent);
+        if (n == -1) {
+            if (errno == EINTR) {
+                continue;
+            }
+            perror("Error sending data to peer");
+            return 0;
+        }
+        sent += (size_t)n;
+    }
+
+    return 1;
+}
+
+static ssize_t read_peer_request_line(int fd, char *req, size_t size) {
+    size_t total = 0;
+
+    while (total < size - 1) {
+        ssize_t n = read(fd, req + total, 1);
+        if (n == -1) {
+            if (errno == EINTR) {
+                continue;
+            }
+            perror("Error receiving request from peer");
+            return -1;
+        }
+        if (n == 0) {
+            if (total == 0) {
+                return -1;
+            }
+            break;
+        }
+        total++;
+        if (req[total - 1] == '\n') {
+            break;
+        }
+    }
+
+    req[total] = '\0';
+    return (ssize_t)total;
+}
+
+void handle_peer_request(int newfd) {
+    struct timeval timeout;
+    timeout.tv_sec = SOCKET_TIMEOUT;
+    timeout.tv_usec = 0;
+    setsockopt(newfd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+    setsockopt(newfd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
+
+    char req[128];
+    if (read_peer_request_line(newfd, req, sizeof(req)) <= 0) {
+        return;
+    }
+
+    char filename[25];
+    int pos = 0;
+    if (strncmp(req, "GET ", 4) != 0 || isspace((unsigned char)req[4]) ||
+        sscanf(req + 4, "%24s%n", filename, &pos) != 1 ||
+        req[4 + pos] != '\n' || req[4 + pos + 1] != '\0' ||
+        !valid_filename(filename)) {
+        write_all(newfd, "RGT ERR\n", 8);
+        return;
+    }
+
+    FILE *file = fopen(filename, "rb");
+    if (file == NULL) {
+        write_all(newfd, "RGT NOK\n", 8);
+        return;
+    }
+
+    struct stat st;
+    if (fstat(fileno(file), &st) == -1 || !S_ISREG(st.st_mode) ||
+        st.st_size < 0 || st.st_size > MAX_FSIZE) {
+        fclose(file);
+        write_all(newfd, "RGT NOK\n", 8);
+        return;
+    }
+
+    char header[64];
+    int header_len = snprintf(header, sizeof(header), "RGT OK %lld ", (long long)st.st_size);
+    if (header_len < 0 || !write_all(newfd, header, (size_t)header_len)) {
+        fclose(file);
+        return;
+    }
+
+    char file_buf[8192];
+    size_t bytes;
+    int send_ok = 1;
+    while ((bytes = fread(file_buf, 1, sizeof(file_buf), file)) > 0) {
+        if (!write_all(newfd, file_buf, bytes)) {
+            send_ok = 0;
+            break;
+        }
+    }
+
+    if (ferror(file)) {
+        perror("Error reading local file");
+        send_ok = 0;
+    }
+    fclose(file);
+
+    if (send_ok) {
+        write_all(newfd, "\n", 1);
+    }
 }

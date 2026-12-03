@@ -86,6 +86,9 @@ int exit_program(){
     }
     freeaddrinfo(res_udp);
     close(fd_udp);
+    if (fd_server != -1) {
+        close(fd_server);
+    }
     exit(0);
 }
 

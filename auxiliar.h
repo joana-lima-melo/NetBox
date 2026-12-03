@@ -10,6 +10,7 @@
 #include <netinet/in.h>
 #include <netdb.h>
 #include <stdio.h>
+#include <sys/select.h>
 #include <sys/time.h>
 #include <signal.h>
 #include <ctype.h>
@@ -39,7 +40,7 @@ typedef struct{
     char port[6];
 } WhereInfo;
 
-extern int fd_udp, fd_tcp;
+extern int fd_udp, fd_tcp, fd_server;
 extern struct addrinfo *res_udp;
 extern char *DSIP, *DSport;
 extern char buffer_udp[UDP_BUFFER_SIZE];
@@ -62,12 +63,14 @@ int list(const char *line);
 int where(const char *line);
 
 int setup_tcp_socket(const char *ip, const char *port);
+int setup_tcp_socket_server(const char *peerport);
 int send_message_tcp();
 ssize_t receive_message_tcp();
 int versions(const char *line);
 ssize_t receive_get_header_tcp();
 int receive_file_tcp(const char *filename, long size);
 int get(const char *line);
+void handle_peer_request(int newfd);
 
 int valid_uid(const char *uid);
 int valid_password(const char *password);

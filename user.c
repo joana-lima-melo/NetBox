@@ -1,6 +1,6 @@
 #include "auxiliar.h"
 
-int fd_udp, fd_tcp;
+int fd_udp, fd_tcp, fd_server = -1;
 struct addrinfo *res_udp;
 char *DSIP = DEFAULT_DSIP;
 char *DSport = DEFAULT_DSPORT;
@@ -49,71 +49,111 @@ char *parse_args(int argc, char *argv[]) {
     return peerport;
 }
 
+static void handle_user_command(const char *line, const char *peerport) {
+    char command[16];
+
+    if (sscanf(line, "%15s", command) != 1) {
+        return;
+    }
+
+    if (strcmp(command, "login") == 0) {
+        login(line, peerport);
+    }
+    else if (strcmp(command, "logout") == 0) {
+        logout(line);
+    }
+    else if (strcmp(command, "unregister") == 0) {
+        unregister(line);
+    }
+    else if (strcmp(command, "exit") == 0) {
+        exit_program();
+    }
+    else if (strcmp(command, "publish") == 0) {
+        publish(line);
+    }
+    else if (strcmp(command, "remove") == 0) {
+        remove_file(line);
+    }
+    else if (strcmp(command, "list") == 0) {
+        list(line);
+    }
+    else if (strcmp(command, "versions") == 0) {
+        versions(line);
+    }
+    else if (strcmp(command, "where") == 0) {
+        where(line);
+    }
+    else if (strcmp(command, "get") == 0) {
+        get(line);
+    }
+    else {
+        printf("Unknown command.\n");
+    }
+}
+
 int main(int argc, char *argv[]) {
     signal(SIGINT, sigint_handler);
     signal(SIGPIPE, SIG_IGN);
 
     char *peerport = parse_args(argc, argv);
     setup_udp_socket();
+    if (!setup_tcp_socket_server(peerport)) {
+        freeaddrinfo(res_udp);
+        close(fd_udp);
+        exit(1);
+    }
 
-    while(1){
-        char line[256];
-        char command[16];
-        char extra[16];
-        printf("> ");
-        if (fgets(line, sizeof(line), stdin) == NULL) {
-            if (!isatty(STDIN_FILENO) && user.is_logged_in == 1) {
-                logout("logout");
-                user.is_logged_in = 0;
+    int show_prompt = 1;
+    while (1) {
+        if (show_prompt) {
+            printf("> ");
+            fflush(stdout);
+            show_prompt = 0;
+        }
+
+        fd_set readfds;
+        FD_ZERO(&readfds);
+        FD_SET(STDIN_FILENO, &readfds);
+        FD_SET(fd_server, &readfds);
+
+        int maxfd = (fd_server > STDIN_FILENO ? fd_server : STDIN_FILENO) + 1;
+        int ready = select(maxfd, &readfds, NULL, NULL, NULL);
+        if (ready == -1) {
+            if (errno == EINTR) {
+                continue;
             }
-            printf("\n");
-            clearerr(stdin);
-            exit_program();
-            continue;
+            perror("Error in select"); //Para rever
+            break;
         }
 
-        line[strcspn(line, "\n")] = '\0';
-
-        if (sscanf(line, "%15s", command) != 1) {
-            continue;
+        if (FD_ISSET(STDIN_FILENO, &readfds)) {
+            char line[256];
+            show_prompt = 1;
+            if(fgets(line, sizeof(line), stdin) == NULL) {
+                break;
+            }
+            line[strcspn(line, "\n")] = '\0';
+            handle_user_command(line, peerport);
         }
 
-        if (strcmp(command, "login") == 0) {
-            login(line, peerport); 
-        }
-        else if (strcmp(command, "logout") == 0) {
-            logout(line);
-        }
-        else if (strcmp(command, "unregister") == 0) {
-            unregister(line);
-        }
-        else if (strcmp(command, "exit") == 0) {
-            if (sscanf(line, " exit %15s", extra) == 1) {
-                printf("Usage: exit\n");
+        if (FD_ISSET(fd_server, &readfds)) {
+            struct sockaddr_in addr;
+            socklen_t addrlen = sizeof(addr);
+            int newfd = accept(fd_server, (struct sockaddr *)&addr, &addrlen);
+            if (newfd == -1) {
+                perror("Erro ao aceitar conexão TCP do peer");
             } else {
-                exit_program();
+                handle_peer_request(newfd);
+                close(newfd);
             }
-        }
-        else if (strcmp(command, "publish") == 0) {
-            publish(line);
-        }
-        else if (strcmp(command, "remove") == 0){
-            remove_file(line);
-        }
-        else if (strcmp(command, "list") == 0){
-            list(line);
-        }
-        else if (strcmp(command, "versions") == 0){
-            versions(line);
-        }
-        else if (strcmp(command, "where") == 0){
-            where(line);
-        }
-        else if (strcmp(command, "get") == 0){
-            get(line);
-        }
-        else {
-            printf("Unknown command.\n");
         }
     }
+
+    if (user.is_logged_in == 1) {
+        logout("logout");
+        user.is_logged_in = 0;
+    }
+    exit_program();
+
+    return 0;
 }
