@@ -457,14 +457,21 @@ void handle_peer_request(int newfd) {
 
     char file_buf[8192];
     size_t bytes;
+    int send_ok = 1;
     while ((bytes = fread(file_buf, 1, sizeof(file_buf), file)) > 0) {
         if (!write_all(newfd, file_buf, bytes)) {
+            send_ok = 0;
             break;
         }
     }
 
     if (ferror(file)) {
         perror("Error reading local file");
+        send_ok = 0;
     }
     fclose(file);
+
+    if (send_ok) {
+        write_all(newfd, "\n", 1);
+    }
 }
