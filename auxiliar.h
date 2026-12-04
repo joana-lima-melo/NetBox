@@ -71,7 +71,6 @@ ssize_t receive_get_header_tcp();
 int receive_file_tcp(const char *filename, long size);
 int get(const char *line);
 void handle_peer_request(int newfd);
-
 int valid_uid(const char *uid);
 int valid_password(const char *password);
 int valid_port(const char *port);
@@ -81,5 +80,6 @@ int valid_fsize(const char *fsize);
 int valid_availability(const char *availability);
 int exit_program();
 void sigint_handler(int sig);
-
+int write_all(int fd, const void *buf, size_t len);
+ssize_t read_peer_request_line(int fd, char *req, size_t size);
 #endif

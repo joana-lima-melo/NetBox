@@ -365,7 +365,7 @@ int get(const char *line) {
     return 0;
 }
 
-static int write_all(int fd, const void *buf, size_t len) {
+int write_all(int fd, const void *buf, size_t len) {
     const char *ptr = (const char *)buf;
     size_t sent = 0;
 
@@ -384,7 +384,7 @@ static int write_all(int fd, const void *buf, size_t len) {
     return 1;
 }
 
-static ssize_t read_peer_request_line(int fd, char *req, size_t size) {
+ssize_t read_peer_request_line(int fd, char *req, size_t size) {
     size_t total = 0;
 
     while (total < size - 1) {

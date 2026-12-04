@@ -119,10 +119,7 @@ int main(int argc, char *argv[]) {
         int maxfd = (fd_server > STDIN_FILENO ? fd_server : STDIN_FILENO) + 1;
         int ready = select(maxfd, &readfds, NULL, NULL, NULL);
         if (ready == -1) {
-            if (errno == EINTR) {
-                continue;
-            }
-            perror("Error in select"); //Para rever
+            perror("Error in select");
             break;
         }
 
