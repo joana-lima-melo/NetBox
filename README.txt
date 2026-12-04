@@ -3,19 +3,7 @@ Redes de Computadores | LEIC Alameda
 1.º Semestre 2026/2027
 Fase III
 
-1. DESCRICAO
-
-Este projeto implementa a aplicacao User da plataforma distribuida NetBoX,
-utilizando a interface sockets em C. A aplicacao permite aos utilizadores
-registar/iniciar sessao no Directory Server (DS), publicar e remover ficheiros,
-consultar os recursos existentes, consultar as versoes de um recurso e transferir
-ficheiros diretamente de outros utilizadores.
-
-O DS e fornecido pelos docentes. Guarda os utilizadores, sessoes e metadados
-dos recursos, mas nao armazena o conteudo dos ficheiros. A transferencia dos
-ficheiros e realizada diretamente entre aplicacoes User, atraves de TCP.
-
-2. CONTEUDO DO PROJETO
+1. CONTEUDO DO PROJETO
 
 - user.c: ponto de entrada da aplicacao, argumentos de execucao, interface de
   comandos e multiplexagem entre o terminal e o servidor TCP com select().
@@ -27,7 +15,7 @@ ficheiros e realizada diretamente entre aplicacoes User, atraves de TCP.
 - auxiliar.h: declaracoes, estruturas, constantes e prototipos partilhados.
 - Makefile: compilacao do executavel user.
 
-3. COMPILACAO
+2. COMPILACAO
 
 No diretorio do projeto, executar:
 
@@ -40,7 +28,7 @@ Para remover o executavel e os ficheiros objeto:
 
     make clean
 
-4. EXECUCAO
+3. EXECUCAO
 
 A aplicacao e iniciada com:
 
@@ -66,7 +54,7 @@ A porta indicada em -m deve estar disponivel e acessivel por outros peers.
 Cada instancia da aplicacao deve utilizar uma porta peer adequada ao seu
 ambiente de rede.
 
-5. COMANDOS DISPONIVEIS
+4. COMANDOS DISPONIVEIS
 
 Os comandos sao introduzidos na linha de comandos da aplicacao.
 
@@ -109,7 +97,7 @@ Os comandos sao introduzidos na linha de comandos da aplicacao.
     exit
         Termina a aplicacao. E necessario executar logout antes de sair.
 
-6. REGRAS E LIMITES DOS PARAMETROS
+5. REGRAS E LIMITES DOS PARAMETROS
 
 De acordo com o enunciado da Fase III:
 
@@ -126,7 +114,7 @@ De acordo com o enunciado da Fase III:
 Os ficheiros a publicar devem estar no diretorio de trabalho da aplicacao.
 Os ficheiros recebidos pelo comando get sao igualmente escritos nesse diretorio.
 
-7. COMUNICACAO E FUNCIONAMENTO
+6. COMUNICACAO E FUNCIONAMENTO
 
 A aplicacao utiliza:
 - UDP entre User e DS para login, logout, unregister, publish, remove, list
@@ -141,7 +129,7 @@ a entrada do utilizador e as ligacoes TCP recebidas. As operacoes iniciadas
 por comandos sao processadas pela aplicacao e as respostas recebidas sao
 apresentadas no terminal.
 
-8. NOTAS DE UTILIZACAO
+7. NOTAS DE UTILIZACAO
 
 - O Directory Server tem de estar em execucao e acessivel na rede.
 - Para transferir ficheiros entre duas instancias, o peer que disponibiliza
@@ -156,7 +144,7 @@ apresentadas no terminal.
 - A aplicacao apresenta mensagens de erro quando deteta parametros invalidos,
   respostas inesperadas ou falhas de comunicacao.
 
-9. AMBIENTE DE DESENVOLVIMENTO
+8. AMBIENTE DE DESENVOLVIMENTO
 
 O projeto esta escrito em C e utiliza sockets BSD/POSIX e chamadas de sistema
 como socket(), bind(), connect(), sendto(), recvfrom(), read(), write(),
@@ -164,4 +152,4 @@ listen(), accept() e select(). A compilacao e efetuada com gcc atraves do
 Makefile fornecido.
 
 Recomenda-se compilar e testar no ambiente Linux utilizado nas aulas de
-laboratorio, conforme indicado no enunciado.
+laboratorio, conforme indicado no enunciado.6

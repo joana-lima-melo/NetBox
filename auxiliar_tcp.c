@@ -126,9 +126,14 @@ ssize_t receive_message_tcp() {
 int versions(const char *line) {
     char reply_cmd[16], status[16];
     char extra[16];
-    char filename[25];
+    char filename[32];
 
-    if (sscanf(line, " versions %24s %15s", filename, extra) != 1) {
+    if (user.is_logged_in != 1) {
+        printf("User not logged in.\n");
+        return 0;
+    }
+
+    if (sscanf(line, " versions %31s %15s", filename, extra) != 1) {
         printf("Usage: versions filename\n");
         return 0;
     }
@@ -246,6 +251,7 @@ int receive_file_tcp(const char *filename, long size) {
     }
 
     long total = 0;
+    int receive_ok = 1;
     while (total < size) {
         size_t to_read = sizeof(buffer_tcp);
         if (size - total < (long)sizeof(buffer_tcp)) {
@@ -254,6 +260,7 @@ int receive_file_tcp(const char *filename, long size) {
         ssize_t n = read(fd_tcp, buffer_tcp, to_read);
         if (n == -1) {
             perror("Error receiving file from peer");
+            receive_ok = 0;
             break;
         }
         if (n == 0) {
@@ -261,14 +268,21 @@ int receive_file_tcp(const char *filename, long size) {
         }
         if (fwrite(buffer_tcp, 1, n, file) != (size_t)n) {
             perror("Error writing file");
+            receive_ok = 0;
             break;
         }
         total += n;
     }
-    fclose(file);
+    if (fclose(file) == EOF) {
+        perror("Error closing received file");
+        receive_ok = 0;
+    }
 
-    if (total != size) {
+    if (!receive_ok || total != size) {
         printf("Error receiving file from peer.\n");
+        if (remove(filename) == -1 && errno != ENOENT) {
+            perror("Error removing partially received file");
+        }
         return 0;
     }
     return 1;
@@ -276,12 +290,17 @@ int receive_file_tcp(const char *filename, long size) {
 
 int get(const char *line) {
     char extra[16];
-    char filename[25];
+    char filename[32];
     char uid[7] = "";
     char command[64];
     char reply_cmd[16], status[16], fsize[16];
 
-    if (sscanf(line, " get %24s %15s", filename, extra) != 1) {
+    if (user.is_logged_in != 1) {
+        printf("User not logged in.\n");
+        return 0;
+    }
+
+    if (sscanf(line, " get %31s %15s", filename, extra) != 1) {
         printf("Usage: get filename\n");
         return 0;
     }

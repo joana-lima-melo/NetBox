@@ -74,7 +74,7 @@ int login(const char *line, const char *peerport){
         printf("A user is already logged in. Log out first.\n");
         return 0;
     }
-    if (sscanf(line, " login %6s %8s %15s", user.uid, user.password, extra) != 2) {
+    if (sscanf(line, " login %31s %31s %15s", user.uid, user.password, extra) != 2) {
         printf("Usage: login UID password\n");
         return 0;
     }
@@ -233,9 +233,9 @@ int unregister(const char *line){
 int publish(const char *line) {
     char reply_cmd[16], status[16];
     char extra[16];
-    char filename[25];
+    char filename[32];
     long fsize;
-    char label[21];
+    char label[32];
 
 
     if (user.is_logged_in !=1 ) {
@@ -244,7 +244,7 @@ int publish(const char *line) {
     }
 
 
-    if(sscanf(line, " publish %24s %20s %15s", filename, label, extra) != 2) {
+    if(sscanf(line, " publish %31s %31s %15s", filename, label, extra) != 2) {
         printf("Usage: publish filename label\n");
         return 0;
     }
@@ -313,14 +313,14 @@ int publish(const char *line) {
 int remove_file(const char *line){
     char reply_cmd[16], status[16];
     char extra[16];
-    char filename[25];
+    char filename[32];
 
     if (user.is_logged_in != 1 ){
         printf("User not logged in.\n");
         return 0;
     }
 
-    if (sscanf(line, " remove %24s %15s", filename, extra) != 1) {
+    if (sscanf(line, " remove %31s %15s", filename, extra) != 1) {
         printf("Usage: remove filename\n");
         return 0;
     }
@@ -436,9 +436,14 @@ int list(const char *line){
 int where(const char *line) {
     char reply_cmd[16], status[16];
     char extra[16];
-    char filename[25], uid[7];
+    char filename[32], uid[32];
 
-    if (sscanf(line, " where %24s %6s %15s", filename, uid, extra) != 2) {
+    if (user.is_logged_in != 1) {
+        printf("User not logged in.\n");
+        return 0;
+    }
+
+    if (sscanf(line, " where %31s %31s %15s", filename, uid, extra) != 2) {
         printf("Usage: where filename uid\n");
         return 0;
     }

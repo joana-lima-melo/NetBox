@@ -25,8 +25,8 @@
 #define MAX_VERSIONS 50
 
 typedef struct user {
-    char uid[7];
-    char password[9];
+    char uid[32];
+    char password[32];
     int is_logged_in;
 } User;
 
