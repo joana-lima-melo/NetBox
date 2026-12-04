@@ -244,6 +244,8 @@ ssize_t receive_get_header_tcp() {
 
 
 int receive_file_tcp(const char *filename, long size) {
+
+    char terminator;
     FILE *file = fopen(filename, "wb");
     if (file == NULL) {
         perror("Error creating file");
@@ -278,13 +280,23 @@ int receive_file_tcp(const char *filename, long size) {
         receive_ok = 0;
     }
 
+    ssize_t n = read(fd_tcp, &terminator, 1);
+    if (n == -1) {
+        perror("Error receiving file terminator from peer");
+        receive_ok = 0;
+    } 
+    else if (n != 1 || terminator != '\n') {
+        fprintf(stderr, "Missing or invalid file terminator from peer.\n");
+        receive_ok = 0;
+    }
+
     if (!receive_ok || total != size) {
-        printf("Error receiving file from peer.\n");
         if (remove(filename) == -1 && errno != ENOENT) {
             perror("Error removing partially received file");
         }
         return 0;
     }
+
     return 1;
 }
 
