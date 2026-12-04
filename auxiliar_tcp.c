@@ -372,9 +372,6 @@ int write_all(int fd, const void *buf, size_t len) {
     while (sent < len) {
         ssize_t n = write(fd, ptr + sent, len - sent);
         if (n == -1) {
-            if (errno == EINTR) {
-                continue;
-            }
             perror("Error sending data to peer");
             return 0;
         }
@@ -390,9 +387,6 @@ ssize_t read_peer_request_line(int fd, char *req, size_t size) {
     while (total < size - 1) {
         ssize_t n = read(fd, req + total, 1);
         if (n == -1) {
-            if (errno == EINTR) {
-                continue;
-            }
             perror("Error receiving request from peer");
             return -1;
         }
