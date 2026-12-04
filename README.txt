@@ -42,17 +42,6 @@ Argumentos:
 - -p DSport: opcional. Porta UDP do Directory Server.
   Por omissao: 59000.
 
-Exemplo:
-
-    ./user -m 6000
-
-Exemplo com parametros do servidor explicitos:
-
-    ./user -m 6000 -n tejo.tecnico.ulisboa.pt -p 59000
-
-A porta indicada em -m deve estar disponivel e acessivel por outros peers.
-Cada instancia da aplicacao deve utilizar uma porta peer adequada ao seu
-ambiente de rede.
 
 4. COMANDOS DISPONIVEIS
 
@@ -103,7 +92,7 @@ De acordo com o enunciado da Fase III:
 
 - UID: exatamente 6 digitos decimais.
 - Password: exatamente 8 caracteres ASCII alfanumericos.
-- Portas: numeros decimais entre 1 e 65535.
+- Port: numeros decimais entre 1 e 65535.
 - Filename: maximo de 24 caracteres, incluindo o ponto e a extensao;
   nome base composto por letras, digitos, '-' e '_'; extensao com exatamente
   3 caracteres alfanumericos.
@@ -129,22 +118,7 @@ a entrada do utilizador e as ligacoes TCP recebidas. As operacoes iniciadas
 por comandos sao processadas pela aplicacao e as respostas recebidas sao
 apresentadas no terminal.
 
-7. NOTAS DE UTILIZACAO
-
-- O Directory Server tem de estar em execucao e acessivel na rede.
-- Para transferir ficheiros entre duas instancias, o peer que disponibiliza
-  o ficheiro tem de estar ligado, ter iniciado sessao e ter o ficheiro no seu
-  diretorio de trabalho.
-- O ficheiro tem de ser publicado no DS antes de poder ser descoberto pelos
-  restantes utilizadores.
-- O comando get seleciona automaticamente o primeiro peer que aparece como
-  disponivel na consulta de versoes.
-- Os comandos de publicacao, remocao e gestao de sessao dependem de uma sessao
-  valida, conforme as respostas do DS.
-- A aplicacao apresenta mensagens de erro quando deteta parametros invalidos,
-  respostas inesperadas ou falhas de comunicacao.
-
-8. AMBIENTE DE DESENVOLVIMENTO
+7. AMBIENTE DE DESENVOLVIMENTO
 
 O projeto esta escrito em C e utiliza sockets BSD/POSIX e chamadas de sistema
 como socket(), bind(), connect(), sendto(), recvfrom(), read(), write(),
@@ -152,4 +126,4 @@ listen(), accept() e select(). A compilacao e efetuada com gcc atraves do
 Makefile fornecido.
 
 Recomenda-se compilar e testar no ambiente Linux utilizado nas aulas de
-laboratorio, conforme indicado no enunciado.6
+laboratorio, conforme indicado no enunciado.
